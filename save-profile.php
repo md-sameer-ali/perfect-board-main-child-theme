@@ -1,0 +1,581 @@
+<?php
+
+// ==============================
+// DB CONNECTION
+// ==============================
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+
+$conn = new mysqli("127.0.0.1", "graylinexindia-pb", "jQfA1p4vKXTMyOJA1dBg", "graylinexindia-pb");
+
+if ($conn->connect_error) {
+    die("Connection failed: " . $conn->connect_error);
+}
+
+function safeStr($value, $default = '') {
+    return isset($value) && $value !== '' ? trim($value) : $default;
+}
+
+function safeInt($value, $default = 0) {
+    return isset($value) && $value !== '' ? (int)$value : $default;
+}
+
+function naturalList(array $items, string $fallback = ''): string {
+    $items = array_filter($items);
+    if (empty($items)) return $fallback;
+    $items = array_values($items);
+    if (count($items) === 1) return $items[0];
+    $last = array_pop($items);
+    return implode(", ", $items) . ", and " . $last;
+}
+
+// ==============================
+// BASIC INFO
+// ==============================
+$name        = safeStr($_POST['first_name'] ?? '') . ' ' . safeStr($_POST['last_name'] ?? '');
+$email       = '';
+$company     = safeStr($_POST['company'] ?? '');
+$designation = safeStr($_POST['designation'] ?? '');
+$linkedin    = safeStr($_POST['linkedin'] ?? '');
+$university  = safeStr($_POST['university'] ?? '');
+
+$experience  = safeInt($_POST['experience'] ?? 0);
+$role        = safeStr($_POST['role'] ?? '');
+$industry    = safeStr($_POST['industry_profile'] ?? '');
+$teams       = safeInt($_POST['teams'] ?? 0);
+$budget      = safeInt($_POST['budget'] ?? 0);
+
+// ==============================
+// MULTI SELECT (JSON)
+// ==============================
+$functional      = json_encode($_POST['functional'] ?? []);
+$certifications  = json_encode($_POST['certifications'] ?? []);
+$geo             = json_encode($_POST['geo'] ?? []);
+$languages       = json_encode($_POST['languages'] ?? []);
+$committees      = json_encode($_POST['committees'] ?? []);
+$strengths_input = json_encode($_POST['strengths'] ?? []);
+$strategic_input = json_encode($_POST['strategic'] ?? []);
+
+// ==============================
+// NEW FIELDS
+// ==============================
+$degree_map = [
+    'phd'       => 'PhD / JD / MD',
+    'masters'   => 'MBA / Masters',
+    'bachelors' => 'Bachelors',
+];
+$degree         = $degree_map[$_POST['degree'] ?? ''] ?? '';
+$ma             = safeStr($_POST['ma'] ?? '');
+$expertise      = json_encode($_POST['expertise'] ?? []);
+$board_interest = json_encode($_POST['board_interest'] ?? []);
+$motivation     = safeStr($_POST['motivation'] ?? '');
+
+// ==============================
+// GOVERNANCE
+// ==============================
+$board_exp_raw = safeInt($_POST['board_exp'] ?? 0);
+
+if ($board_exp_raw == 0)       $board_exp = "None";
+elseif ($board_exp_raw == 10)  $board_exp = "Advisory";
+elseif ($board_exp_raw == 20)  $board_exp = "Private";
+elseif ($board_exp_raw == 30)  $board_exp = "Public";
+else                           $board_exp = "None";
+
+$board_served = safeInt($_POST['board_served'] ?? 0);
+$board_years  = safeInt($_POST['board_years'] ?? 0);
+$training     = safeInt($_POST['training'] ?? 0);
+$risk_exp     = safeInt($_POST['risk_exp'] ?? 0);
+
+// ==============================
+// SLIDERS
+// ==============================
+$financial_slider = safeInt($_POST['financial'] ?? 1, 1);
+$network_slider   = safeInt($_POST['network'] ?? 1, 1);
+$industry_slider  = safeInt($_POST['industry'] ?? 1, 1);
+$strategy_slider  = safeInt($_POST['strategy'] ?? 1, 1);
+
+$mentoring     = safeInt($_POST['mentoring'] ?? 0);
+$international = safeInt($_POST['international'] ?? 0);
+$time          = safeInt($_POST['time'] ?? 0);
+$recognition   = safeInt($_POST['recognition'] ?? 0);
+
+// ==============================
+// SPIDER + FINAL SCORE
+// ==============================
+$spider = json_decode($_POST['spider_data'] ?? '[]', true);
+
+$leadership      = $spider[0] ?? 0;
+$governance      = $spider[1] ?? 0;
+$network         = $spider[2] ?? 0;
+$industry_score  = $spider[3] ?? 0;
+$financial_score = $spider[4] ?? 0;
+$strategy_score  = $spider[5] ?? 0;
+
+$final_score = $_POST['final_score'] ?? 0;
+
+// ==============================
+// SUPPORTING VARIABLES
+// ==============================
+$exp = (int)$experience;
+
+$nameParts = explode(' ', trim($name));
+$lastName  = count($nameParts) > 1 ? end($nameParts) : $name;
+
+$industryText    = !empty($industry)    ? $industry    : "the industry";
+$companyText     = !empty($company)     ? $company     : "their organization";
+$designationText = !empty($designation) ? $designation : "senior leadership roles";
+
+$geoArr  = json_decode($geo, true) ?? [];
+$geoText = !empty($geoArr) ? naturalList($geoArr) : "key markets";
+
+if      (!$teams)       $teamDesc = "cross-functional teams";
+elseif  ($teams <= 50)  $teamDesc = "teams of up to $teams professionals";
+elseif  ($teams <= 200) $teamDesc = "teams of $teams or more";
+else                    $teamDesc = "large global organizations";
+
+// ==============================
+// TOP STRENGTHS
+// ==============================
+$dimensions = [
+    "Leadership" => $leadership,
+    "Governance" => $governance,
+    "Network"    => $network,
+    "Industry"   => $industry_score,
+    "Financial"  => $financial_score,
+    "Strategy"   => $strategy_score
+];
+
+arsort($dimensions);
+$top3 = array_slice(array_keys($dimensions), 0, 3);
+
+$map = [
+    "Leadership" => "Executive leadership",
+    "Financial"  => "Financial oversight",
+    "Strategy"   => "Corporate strategy",
+    "Industry"   => "Industry expertise",
+    "Governance" => "Governance oversight",
+    "Network"    => "Board-level network"
+];
+$top_strengths      = array_map(fn($d) => $map[$d], $top3);
+$top_strengths_json = json_encode($top_strengths);
+
+$strength_map = [
+    "Leadership" => "executive leadership and organizational growth",
+    "Financial"  => "financial oversight and capital strategy",
+    "Strategy"   => "corporate strategy and transformation",
+    "Industry"   => "deep industry expertise",
+    "Governance" => "governance and board oversight",
+    "Network"    => "strong board-level relationships"
+];
+$top_strengths_phrases = array_map(fn($d) => $strength_map[$d] ?? $d, $top3);
+$strengthText = naturalList($top_strengths_phrases, "leadership and strategic thinking");
+
+// ==============================
+// EXPERTISE MAPPING
+// ==============================
+$expertise_map = [
+    "Finance"            => "financial strategy",
+    "Strategy"           => "corporate strategy",
+    "Marketing"          => "marketing leadership",
+    "Operations"         => "operational excellence",
+    "Technology"         => "technology leadership",
+    "Risk Management"    => "risk management",
+    "Transformation"     => "business transformation",
+    "Global Expansion"   => "global expansion",
+    "Digital Innovation" => "digital innovation",
+    "HR"                 => "human capital strategy",
+    "Legal"              => "legal and compliance",
+    "Sales"              => "sales and revenue growth",
+];
+
+$functionalArr   = json_decode($functional, true) ?? [];
+$mappedExpertise = array_map(fn($e) => $expertise_map[$e] ?? strtolower($e), $functionalArr);
+$expertiseText   = naturalList($mappedExpertise, "multiple business areas");
+
+$expertiseArr = json_decode($expertise, true) ?? [];
+
+// ==============================
+// GOVERNANCE PHRASE
+// ==============================
+switch ($board_exp) {
+    case "Advisory": $governance_phrase = "advisory board experience";     break;
+    case "Private":  $governance_phrase = "private company board service"; break;
+    case "Public":   $governance_phrase = "public company board service";  break;
+    default:         $governance_phrase = "developing governance exposure"; break;
+}
+
+$committeesArr = json_decode($committees, true) ?? [];
+if (!empty($committeesArr)) {
+    $governance_phrase .= " with committee oversight responsibilities";
+}
+
+$governance_summary = $governance_phrase;
+
+// ==============================
+// STRENGTH TEMPLATES — FIXED
+// ==============================
+$strength_templates = [
+    "Leadership" => [
+        "Strong executive leadership experience in complex organizations.",
+        "Proven leadership guiding large teams and strategic initiatives.",
+        "Extensive experience managing organizations through growth and transformation.",
+        "Demonstrated ability to lead cross-functional leadership teams.",
+        "Senior leadership experience operating at board and executive levels."
+    ],
+    "Strategy" => [
+        "Significant corporate strategy and long-term planning expertise.",
+        "Strong track record shaping enterprise strategy and organizational direction.",
+        "Deep experience evaluating strategic opportunities and market positioning.",
+        "Expertise guiding organizations through strategic transformation.",
+        "Strong strategic oversight capabilities supporting executive leadership teams."
+    ],
+    "Financial" => [
+        "Deep financial oversight and capital allocation expertise.",
+        "Strong financial governance experience including budgeting and performance monitoring.",
+        "Expertise interpreting financial performance and risk indicators.",
+        "Significant experience managing complex financial operations.",
+        "Strong background in financial planning, audit oversight, and capital strategy."
+    ],
+    "Governance" => [
+        "Experience serving on advisory or corporate boards.",
+        "Familiarity with board governance frameworks and fiduciary responsibilities.",
+        "Governance experience supporting executive oversight and accountability.",
+        "Experience contributing to board-level decision making.",
+        "Exposure to governance practices across corporate or nonprofit organizations."
+    ],
+    // ✅ FIXED - Network now has correct network phrases
+    "Network" => [
+        "Strong board-level network and professional relationships.",
+        "Well-connected within governance and director communities.",
+        "Extensive relationships with board search firms and governance leaders.",
+        "Strong presence within executive and board-level professional networks.",
+        "Active engagement across industry forums and director organizations."
+    ],
+    "Industry" => [
+        "Deep industry expertise within the $industryText sector.",
+        "Strong domain knowledge and competitive landscape insight.",
+        "Significant operational understanding of the $industryText market.",
+        "Experience navigating complex industry environments.",
+        "Strong sector-specific leadership and strategic insight."
+    ]
+];
+
+// ==============================
+// IMPROVEMENT TEMPLATES — FIXED
+// ==============================
+$improvement_templates = [
+    "Governance" => [
+        "Expand formal governance experience through advisory or nonprofit boards.",
+        "Gain additional exposure to board governance practices.",
+        "Develop deeper familiarity with fiduciary responsibilities of directors.",
+        "Increase involvement in governance committees.",
+        "Pursue opportunities to participate in board governance programs."
+    ],
+    "Financial" => [
+        "Develop deeper audit committee experience.",
+        "Expand experience interpreting financial reporting and disclosures.",
+        "Gain exposure to board-level financial oversight responsibilities.",
+        "Strengthen expertise in audit and financial governance frameworks.",
+        "Participate in financial governance or audit committee training."
+    ],
+    "Strategy" => [
+        "Increase involvement in enterprise-level strategy discussions.",
+        "Develop deeper experience shaping long-term corporate strategy.",
+        "Expand strategic oversight experience at board or advisory level.",
+        "Seek opportunities to guide strategic initiatives across organizations.",
+        "Gain broader exposure to enterprise strategy development."
+    ],
+    // ✅ FIXED - Network now has correct network improvement phrases
+    "Network" => [
+        "Increase visibility within board-level professional networks.",
+        "Build relationships with board search firms and governance leaders.",
+        "Expand presence within governance and director communities.",
+        "Participate in director networking organizations.",
+        "Engage in board-level industry forums and events."
+    ],
+    "Leadership" => [
+        "Develop stronger executive presence for board-level engagement.",
+        "Seek opportunities to lead larger and more complex organizations.",
+        "Expand cross-functional leadership experience.",
+        "Build experience managing organizations through transformation.",
+        "Pursue senior leadership roles with broader organizational scope."
+    ],
+    "Industry" => [
+        "Deepen sector-specific knowledge within the $industryText industry.",
+        "Expand operational experience across the $industryText market.",
+        "Build stronger domain expertise through industry associations.",
+        "Increase engagement with industry thought leadership.",
+        "Pursue advisory roles within the $industryText sector."
+    ]
+];
+
+// ==============================
+// NARRATIVE SUMMARY TEMPLATES
+// ==============================
+$narrative_templates = [
+    "public_ready" => [
+        "Your profile reflects extensive leadership, governance experience, and strategic expertise. These capabilities closely align with those expected of public company directors.",
+        "Your leadership experience and governance exposure position you strongly for corporate board roles, including public company boards.",
+        "Your experience demonstrates strong alignment with the capabilities expected of experienced board directors."
+    ],
+    "advanced" => [
+        "Your profile demonstrates strong executive leadership experience and strategic expertise. You are well positioned for private company boards and growth-stage organizations.",
+        "Your leadership background and industry expertise position you well for advisory and private company board roles.",
+        "Your experience reflects strong readiness for board service with opportunities to expand governance exposure."
+    ],
+    "emerging" => [
+        "Your professional experience provides a strong foundation for board service.",
+        "With additional governance exposure and board networking, your profile will become increasingly competitive for board roles.",
+        "Developing further board governance experience will strengthen your readiness for director positions."
+    ],
+    "early" => [
+        "Your professional background demonstrates strong leadership potential for future board service.",
+        "With expanded governance exposure and board-level engagement, your readiness for board roles will continue to grow.",
+        "Your experience provides a strong leadership foundation to build toward future board opportunities."
+    ]
+];
+
+// ==============================
+// BENCHMARK TEMPLATES
+// ==============================
+$benchmark_templates = [
+    "Leadership" => [
+        "Comparable to the median S&P 500 director in leadership experience.",
+        "Strong alignment with leadership experience typically seen among corporate directors.",
+        "Leadership experience exceeds typical benchmarks for private company boards."
+    ],
+    "Industry" => [
+        "Industry expertise aligns with directors serving on companies within the $industryText sector.",
+        "Demonstrates strong sector knowledge comparable to many board directors.",
+        "Industry expertise aligns with growth-stage company board expectations."
+    ],
+    "Governance" => [
+        "Governance experience is developing relative to public company director benchmarks.",
+        "Governance exposure is comparable to many advisory board members.",
+        "Additional governance experience would strengthen alignment with public company boards."
+    ],
+    "Financial" => [
+        "Financial oversight capabilities align with many experienced corporate directors.",
+        "Financial governance expertise is comparable to audit committee members.",
+        "Financial expertise exceeds typical expectations for private company boards."
+    ],
+    "Strategy" => [
+        "Strategic expertise aligns with directors responsible for corporate oversight.",
+        "Risk management experience is comparable to senior executive directors.",
+        "Strategic leadership experience aligns with governance expectations for board directors."
+    ]
+];
+
+// ==============================
+// SELECTION LOGIC
+// ==============================
+$score_map = [
+    "Leadership" => $leadership,
+    "Governance" => $governance,
+    "Network"    => $network,
+    "Industry"   => $industry_score,
+    "Financial"  => $financial_score,
+    "Strategy"   => $strategy_score
+];
+
+$strength_statements    = [];
+$improvement_statements = [];
+$benchmark_statements   = [];
+
+foreach ($score_map as $dimension => $score) {
+
+    // Strengths — score >= 75
+    if ($score >= 75 && isset($strength_templates[$dimension])) {
+        $pool = $strength_templates[$dimension];
+        $strength_statements[] = $pool[array_rand($pool)];
+    }
+
+    // Improvements — score < 65
+    if ($score < 65 && isset($improvement_templates[$dimension])) {
+        $pool = $improvement_templates[$dimension];
+        $improvement_statements[] = $pool[array_rand($pool)];
+    }
+
+    // Benchmarks — always shown
+    if (isset($benchmark_templates[$dimension])) {
+        $pool = $benchmark_templates[$dimension];
+        $benchmark_statements[$dimension] = $pool[array_rand($pool)];
+    }
+}
+
+// ==============================
+// NARRATIVE — based on final score
+// ==============================
+$final = (int)$final_score;
+
+if ($final >= 85)      $narrative_key = "public_ready";
+elseif ($final >= 70)  $narrative_key = "advanced";
+elseif ($final >= 55)  $narrative_key = "emerging";
+else                   $narrative_key = "early";
+
+$narrative_pool    = $narrative_templates[$narrative_key];
+$narrative_summary = $narrative_pool[array_rand($narrative_pool)];
+
+// Encode for DB
+$strength_statements_json    = json_encode($strength_statements);
+$improvement_statements_json = json_encode($improvement_statements);
+$benchmark_statements_json   = json_encode(array_values($benchmark_statements));
+
+// ==============================
+// SUMMARY TEMPLATE
+// ==============================
+if ($exp < 8) {
+
+    $summary =
+        "$name is an emerging professional in the $industryText sector with $exp years of experience in $expertiseText." .
+        "\n\n" .
+        "In their role as $designationText at $companyText, $lastName has contributed to strategic initiatives and cross-functional projects supporting business growth and operational excellence." .
+        "\n\n" .
+        "They bring strengths in $strengthText and are building experience in governance, strategy, and leadership while developing their professional network within the industry.";
+
+} elseif ($exp < 18) {
+
+    $summary =
+        "$name is a senior executive with more than $exp years of leadership experience in the $industryText sector." .
+        "\n\n" .
+        "In roles including $designationText at $companyText, $lastName has led $teamDesc and delivered strategic initiatives across $geoText." .
+        "\n\n" .
+        "They bring expertise in $expertiseText and governance exposure through $governance_phrase. Their strengths include $strengthText, positioning them well for board opportunities within $industryText.";
+
+} else {
+
+    $summary =
+        "$name is a seasoned executive with more than $exp years of leadership experience in the $industryText sector." .
+        "\n\n" .
+        "In roles including $designationText at $companyText, $lastName has led large organizations and driven strategic initiatives across global markets." .
+        "\n\n" .
+        "They bring deep expertise in $expertiseText, along with $governance_phrase. Their strengths include $strengthText.";
+
+}
+
+// ==============================
+// ESCAPE FOR SQL
+// ==============================
+$e = fn($v) => $conn->real_escape_string($v);
+
+// ==============================
+// INSERT QUERY
+// ==============================
+$sql = "INSERT INTO board_profiles (
+    name, email, company, designation, linkedin, university,
+    experience, role, industry, teams, budget,
+    functional, certifications, geo, languages, committees, strengths_input, strategic_input,
+    board_exp, board_served, board_years, training, risk_exp,
+    financial, network, industry_slider, strategy,
+    mentoring, international, time, recognition,
+    leadership_score, governance_score, network_score,
+    industry_score, financial_score, strategy_score,
+    final_score,
+    top_strengths, governance_summary, summary,
+    degree, ma, expertise, board_interest, motivation,
+    strength_statements, improvement_statements, benchmark_statements, narrative_summary
+) VALUES (
+    '{$e($name)}', '{$e($email)}', '{$e($company)}', '{$e($designation)}', '{$e($linkedin)}', '{$e($university)}',
+    '$experience', '{$e($role)}', '{$e($industry)}', '$teams', '$budget',
+    '{$e($functional)}', '{$e($certifications)}', '{$e($geo)}', '{$e($languages)}', '{$e($committees)}', '{$e($strengths_input)}', '{$e($strategic_input)}',
+    '{$e($board_exp)}', '$board_served', '$board_years', '$training', '$risk_exp',
+    '$financial_slider', '$network_slider', '$industry_slider', '$strategy_slider',
+    '$mentoring', '$international', '$time', '$recognition',
+    '$leadership', '$governance', '$network',
+    '$industry_score', '$financial_score', '$strategy_score',
+    '$final_score',
+    '{$e($top_strengths_json)}', '{$e($governance_summary)}', '{$e($summary)}',
+    '{$e($degree)}', '{$e($ma)}', '{$e($expertise)}', '{$e($board_interest)}', '{$e($motivation)}',
+    '{$e($strength_statements_json)}', '{$e($improvement_statements_json)}', '{$e($benchmark_statements_json)}', '{$e($narrative_summary)}'
+)";
+
+// ==============================
+// SEND EMAIL
+// ==============================
+$to      = "sameer@graylinemedia.com";
+$subject = "New Board Profile Submission - $name";
+
+$body = "
+New board profile submitted:
+
+--- BASIC INFO ---
+Name:        $name
+Company:     $companyText
+Designation: $designationText
+LinkedIn:    $linkedin
+University:  $university
+Degree:      $degree
+Experience:  $exp years
+Role:        $role
+Industry:    $industryText
+Team Size:   $teamDesc
+Budget:      $budget
+
+--- BACKGROUND ---
+Functional Areas:  $expertiseText
+Geographies:       $geoText
+Languages:         " . implode(', ', json_decode($languages, true) ?? []) . "
+Certifications:    " . implode(', ', json_decode($certifications, true) ?? []) . "
+
+--- BOARD & GOVERNANCE ---
+Board Experience:   $board_exp
+Boards Served:      $board_served
+Board Years:        $board_years
+Governance Summary: $governance_summary
+Committees:         " . implode(', ', $committeesArr) . "
+Training:           $training
+Risk Experience:    $risk_exp
+
+--- NEW FIELDS ---
+M&A Experience:  $ma
+Expertise:       " . implode(', ', $expertiseArr) . "
+Board Interests: " . implode(', ', json_decode($board_interest, true) ?? []) . "
+Motivation:      $motivation
+
+--- SCORES ---
+Leadership:  $leadership
+Governance:  $governance
+Network:     $network
+Industry:    $industry_score
+Financial:   $financial_score
+Strategy:    $strategy_score
+Final Score: $final_score
+
+--- READINESS ---
+Narrative: $narrative_summary
+
+--- STRENGTHS ---
+" . implode("\n", array_map(fn($s) => "• $s", $strength_statements)) . "
+
+--- IMPROVEMENTS ---
+" . implode("\n", array_map(fn($s) => "• $s", $improvement_statements)) . "
+
+--- BENCHMARKS ---
+" . implode("\n", array_map(fn($s) => "• $s", array_values($benchmark_statements))) . "
+
+--- TOP STRENGTHS ---
+" . implode(', ', $top_strengths) . "
+
+--- SUMMARY ---
+$summary
+";
+
+$headers  = "From: noreply@graylinexindia.com\r\n";
+$headers .= "Reply-To: $email\r\n";
+$headers .= "Content-Type: text/plain; charset=UTF-8\r\n";
+
+mail($to, $subject, $body, $headers);
+
+// ==============================
+// SAVE & REDIRECT
+// ==============================
+if ($conn->query($sql)) {
+    header("Location: /result/?id=" . $conn->insert_id);
+    exit;
+} else {
+    die("SQL Error: " . $conn->error);
+}
+
+$conn->close();
+?>
