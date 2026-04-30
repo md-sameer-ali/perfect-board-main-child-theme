@@ -423,6 +423,178 @@ $improvement_statements_json = json_encode($improvement_statements);
 $benchmark_statements_json   = json_encode(array_values($benchmark_statements));
 
 // ==============================
+// BOARD FIT OPPORTUNITIES
+// ==============================
+
+// Weight matrices for each board type
+$board_type_weights = [
+    "Public Company Board" => [
+        "leadership"  => 0.35,
+        "governance"  => 0.35,
+        "financial"   => 0.15,
+        "strategy"    => 0.10,
+        "network"     => 0.05
+    ],
+    "Private Company Board" => [
+        "leadership"  => 0.30,
+        "industry"    => 0.25,
+        "strategy"    => 0.20,
+        "governance"  => 0.15,
+        "network"     => 0.10
+    ],
+    "Startup / Growth Board" => [
+        "strategy"    => 0.35,
+        "leadership"  => 0.30,
+        "industry"    => 0.20,
+        "network"     => 0.10,
+        "financial"   => 0.05
+    ],
+    "Audit Committee Role" => [
+        "financial"   => 0.50,
+        "governance"  => 0.25,
+        "strategy"    => 0.15,
+        "leadership"  => 0.10
+    ],
+    "Nonprofit Board" => [
+        "governance"  => 0.35,
+        "leadership"  => 0.30,
+        "network"     => 0.20,
+        "strategy"    => 0.15
+    ],
+    "Advisory Board" => [
+        "industry"    => 0.35,
+        "leadership"  => 0.30,
+        "strategy"    => 0.20,
+        "network"     => 0.15
+    ]
+];
+
+// Candidate scores normalized
+$candidate_scores = [
+    "leadership"  => (float)$leadership,
+    "governance"  => (float)$governance,
+    "network"     => (float)$network,
+    "industry"    => (float)$industry_score,
+    "financial"   => (float)$financial_score,
+    "strategy"    => (float)$strategy_score
+];
+
+// Calculate fit % for each board type
+$board_fit_scores = [];
+foreach ($board_type_weights as $board_type => $weights) {
+    $fit = 0;
+    foreach ($weights as $dimension => $weight) {
+        $fit += ($candidate_scores[$dimension] ?? 0) * $weight;
+    }
+    $board_fit_scores[$board_type] = round($fit, 1);
+}
+
+// Sort by fit score descending
+arsort($board_fit_scores);
+
+// Pick top 3
+$top3_boards = array_slice($board_fit_scores, 0, 3, true);
+
+// Fit level label
+function fitLevel(float $score): string {
+    if ($score >= 80) return "Strong Fit";
+    if ($score >= 65) return "Competitive";
+    if ($score >= 50) return "Moderate Fit";
+    return "Developing";
+}
+
+// Narratives per board type
+$board_narratives = [
+    "Public Company Board" => [
+        "Your governance experience and executive leadership position you strongly for public company board roles, where fiduciary responsibility and strategic oversight are paramount.",
+        "Your leadership depth and governance exposure align well with the expectations of public company boards.",
+        "Your executive background and strategic expertise reflect strong alignment with public company director profiles."
+    ],
+    "Private Company Board" => [
+        "Your leadership experience and industry expertise align well with mid-market companies seeking experienced operators on their boards.",
+        "Your operational background and strategic insight position you well for private company board roles focused on growth and transformation.",
+        "Your executive experience makes you a strong candidate for private company boards seeking strategic and operational guidance."
+    ],
+    "Startup / Growth Board" => [
+        "Your strategic leadership experience positions you well to support companies navigating scaling and expansion challenges.",
+        "Your industry expertise and strategic background align well with growth-stage companies seeking experienced board advisors.",
+        "Your experience driving strategic initiatives makes you a strong fit for startup and growth-stage board roles."
+    ],
+    "Audit Committee Role" => [
+        "Your financial expertise makes you a strong candidate for audit committee oversight positions.",
+        "Your financial oversight experience and strategic background align well with audit committee responsibilities.",
+        "Your depth in financial governance positions you strongly for audit committee roles within corporate boards."
+    ],
+    "Nonprofit Board" => [
+        "Your leadership experience and community focus position you well for nonprofit board service.",
+        "Your professional background and governance exposure align with the expectations of nonprofit board directors.",
+        "Your strategic and leadership capabilities make you a strong contributor to nonprofit board governance."
+    ],
+    "Advisory Board" => [
+        "Your industry expertise and strategic experience position you well for advisory board roles where domain knowledge is highly valued.",
+        "Your operational background makes you a strong candidate for advisory positions supporting executive leadership teams.",
+        "Your sector knowledge and leadership experience align well with advisory board opportunities."
+    ]
+];
+
+// Gap + Action per board type
+$board_gaps = [
+    "Public Company Board" => [
+        "gap"    => $governance >= 75
+                    ? "Expand public company board service experience"
+                    : "Governance experience below public board threshold",
+        "action" => $governance >= 75
+                    ? "Pursue formal public company board appointments"
+                    : "Serve on a private or nonprofit board first to build governance credentials"
+    ],
+
+    "Private Company Board" => [
+        "gap"    => $network >= 75
+                    ? "Expand board-level relationships further"
+                    : "Board-level network needs further development",
+        "action" => $network >= 75
+                    ? "Leverage existing network to pursue board appointments"
+                    : "Engage with board search firms and director networking organizations"
+    ],
+    "Startup / Growth Board" => [
+        "gap"    => "Startup ecosystem exposure could be strengthened",
+        "action" => "Join a startup advisory board to build early-stage company experience"
+    ],
+    "Audit Committee Role" => [
+        "gap"    => $financial_score >= 75 
+                    ? "Expand formal audit committee board service" 
+                    : "Formal audit committee experience is developing",
+        "action" => $financial_score >= 75
+                    ? "Seek formal audit committee appointments on corporate boards"
+                    : "Participate in audit committee training or join a nonprofit audit committee"
+    ],
+    "Nonprofit Board" => [
+        "gap"    => "Nonprofit governance exposure is limited",
+        "action" => "Volunteer for a nonprofit board or committee to build governance experience"
+    ],
+    "Advisory Board" => [
+        "gap"    => "Formal board experience is at an early stage",
+        "action" => "Start with advisory roles to build board exposure and governance knowledge"
+    ]
+];
+
+// Build final board fit array
+$board_fit = [];
+foreach ($top3_boards as $board_type => $fit_score) {
+    $narratives = $board_narratives[$board_type];
+    $board_fit[] = [
+        "type"      => $board_type,
+        "fit_score" => $fit_score,
+        "fit_level" => fitLevel($fit_score),
+        "narrative" => $narratives[array_rand($narratives)],
+        "gap"       => $board_gaps[$board_type]["gap"],
+        "action"    => $board_gaps[$board_type]["action"]
+    ];
+}
+
+$board_fit_json = json_encode($board_fit);
+
+// ==============================
 // SUMMARY TEMPLATE
 // ==============================
 if ($exp < 8) {
@@ -474,7 +646,7 @@ $sql = "INSERT INTO board_profiles (
     final_score,
     top_strengths, governance_summary, summary,
     degree, ma, expertise, board_interest, motivation,
-    strength_statements, improvement_statements, benchmark_statements, narrative_summary
+    strength_statements, improvement_statements, benchmark_statements, narrative_summary, board_fit
 ) VALUES (
     '{$e($name)}', '{$e($email)}', '{$e($company)}', '{$e($designation)}', '{$e($linkedin)}', '{$e($university)}',
     '$experience', '{$e($role)}', '{$e($industry)}', '$teams', '$budget',
@@ -487,7 +659,7 @@ $sql = "INSERT INTO board_profiles (
     '$final_score',
     '{$e($top_strengths_json)}', '{$e($governance_summary)}', '{$e($summary)}',
     '{$e($degree)}', '{$e($ma)}', '{$e($expertise)}', '{$e($board_interest)}', '{$e($motivation)}',
-    '{$e($strength_statements_json)}', '{$e($improvement_statements_json)}', '{$e($benchmark_statements_json)}', '{$e($narrative_summary)}'
+    '{$e($strength_statements_json)}', '{$e($improvement_statements_json)}', '{$e($benchmark_statements_json)}', '{$e($narrative_summary)}', '{$e($board_fit_json)}'
 )";
 
 // ==============================
@@ -553,6 +725,9 @@ Narrative: $narrative_summary
 
 --- BENCHMARKS ---
 " . implode("\n", array_map(fn($s) => "• $s", array_values($benchmark_statements))) . "
+
+--- BOARD FIT OPPORTUNITIES ---
+" . implode("\n", array_map(fn($b) => "• {$b['type']} — {$b['fit_score']}% ({$b['fit_level']})\n  {$b['narrative']}\n  Gap: {$b['gap']}\n  Action: {$b['action']}", $board_fit)) . "
 
 --- TOP STRENGTHS ---
 " . implode(', ', $top_strengths) . "

@@ -73,6 +73,10 @@ $benchmark_statements   = is_array($benchmark_statements)   ? $benchmark_stateme
 // ================= NARRATIVE =================
 $narrative_summary = $data->narrative_summary ?? '';
 
+// ================= BOARD FIT =================
+$board_fit = !empty($data->board_fit) ? json_decode($data->board_fit, true) : [];
+$board_fit = is_array($board_fit) ? $board_fit : [];
+
 // ================= FORMATTED TEXT =================
 $geoText        = !empty($geo)            ? implode(", ", $geo)            : "";
 $functionalText = !empty($functional)     ? implode(", ", $functional)     : "";
@@ -199,24 +203,27 @@ else                   $level = "Early Board Candidate";
                                 <div class="col-lg-6">
                                     <div class="sc_fr_column_wrapper">
                                         <div class="common_shadow_box score_box_info_area">
-                                            <div
-                                                class="graph_showcase_area d-flex justify-content-between align-items-center">
+                                            <div class="graph_showcase_area d-flex justify-content-between align-items-center">
                                                 <div class="graph_showcase_content">
                                                     <h3>Board Readiness Score</h3>
-                                                    <p class="mb-0"> <strong>Board Readiness Level</strong> Advanced
-                                                        Board
-                                                        Candidate</p>
+                                                    <p class="mb-0">
+                                                        <strong>Board Readiness Level</strong>
+                                                        <?php echo esc_html($level); ?>
+                                                    </p>
                                                 </div>
                                                 <div id="gaugeChartSmall" class="gaugeChartSmall"></div>
                                             </div>
-                                            <p>Your profile demonstrates strong executive leadership experience and
-                                                strategic expertise. Based on your background, you are well positioned
-                                                for
-                                                private company boards and growth-stage organizations, with potential to
-                                                advance toward public company board roles.</p>
-                                            <p> <strong>Benchmark Comparison</strong> <br> Comparable to the median S&P
-                                                500 director in leadership
-                                                experience and industry expertise.</p>
+
+                                            <?php if (!empty($narrative_summary)): ?>
+                                                <p><?php echo esc_html($narrative_summary); ?></p>
+                                            <?php endif; ?>
+
+                                            <?php if (!empty($benchmark_statements)): ?>
+                                                <p>
+                                                    <strong>Benchmark Comparison</strong><br>
+                                                    <?php echo esc_html($benchmark_statements[0]); ?>
+                                                </p>
+                                            <?php endif; ?>
                                         </div>
                                         <div class="common_shadow_box score_box_info_area">
                                             <h3>Score Breakdown</h3>
@@ -257,7 +264,7 @@ else                   $level = "Early Board Candidate";
                                             <p>Your professional background highlights several capabilities that boards actively seek when evaluating new directors.</p>
                                             <ul>
                                                 <?php foreach ($strength_statements as $s): ?>
-                                                    <li><?= htmlspecialchars($s) ?></li>
+                                                    <li><?php echo htmlspecialchars($s) ?></li>
                                                 <?php endforeach; ?>
                                                 <?php if (empty($strength_statements)): ?>
                                                     <li>Continue developing your leadership and governance capabilities for board roles.</li>
@@ -272,7 +279,7 @@ else                   $level = "Early Board Candidate";
                                             <p>While your executive leadership background is strong, a few areas could further strengthen your board candidacy.</p>
                                             <ul>
                                                 <?php foreach ($improvement_statements as $s): ?>
-                                                    <li><?= htmlspecialchars($s) ?></li>
+                                                    <li><?php echo htmlspecialchars($s) ?></li>
                                                 <?php endforeach; ?>
                                                 <?php if (empty($improvement_statements)): ?>
                                                     <li>Your profile is well-rounded across key board readiness dimensions.</li>
@@ -286,7 +293,7 @@ else                   $level = "Early Board Candidate";
                                             <div class="common_shadow_box score_box_info_area">
                                                 <h3>Benchmark Comparison</h3>
                                                 <?php foreach ($benchmark_statements as $s): ?>
-                                                    <p><?= htmlspecialchars($s) ?></p>
+                                                    <p><?php echo htmlspecialchars($s) ?></p>
                                                 <?php endforeach; ?>
                                             </div>
                                         <?php endif; ?>
@@ -338,6 +345,36 @@ else                   $level = "Early Board Candidate";
                                             </div>
                                         </div>
                                     </div>
+                                    <!-- BOARD FIT OPPORTUNITIES -->
+                                    <?php if (!empty($board_fit)): ?>
+                                        <div class="col-12">
+                                            <div class="common_shadow_box score_box_info_area">
+                                                <h3>Board Fit Opportunities</h3>
+                                                <p>Based on your profile, PerfectBoard has identified the board opportunities where you are most competitive today.</p>
+                                                <div class="board_fit_wrapper">
+                                                    <?php foreach ($board_fit as $fit): ?>
+                                                        <div class="board_fit_card">
+                                                            <div class="board_fit_header">
+                                                                <h4><?php echo htmlspecialchars($fit['type']) ?></h4>
+                                                                <span class="fit_badge fit_badge_<?php echo strtolower(str_replace([' ', '/'], '_', $fit['fit_level'])) ?>">
+                                                                    <?php echo htmlspecialchars($fit['fit_level']) ?>
+                                                                </span>
+                                                            </div>
+                                                            <div class="fit_score_bar">
+                                                                <div class="fit_score_fill" style="width: <?php echo $fit['fit_score'] ?>%"></div>
+                                                            </div>
+                                                            <p class="fit_score_label"><?php echo $fit['fit_score'] ?>% Fit</p>
+                                                            <p class="fit_narrative"><?php echo htmlspecialchars($fit['narrative']) ?></p>
+                                                            <div class="fit_gap_action">
+                                                                <p><strong>Gap:</strong> <?php echo htmlspecialchars($fit['gap']) ?></p>
+                                                                <p><strong>Action:</strong> <?php echo htmlspecialchars($fit['action']) ?></p>
+                                                            </div>
+                                                        </div>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         </div>
