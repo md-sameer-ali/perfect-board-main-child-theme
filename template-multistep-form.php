@@ -196,34 +196,13 @@ $directory = get_stylesheet_directory_uri();
                                             <select class="form-control select2-multiple" name="geo[]" multiple>
                                                 <option>US</option>
                                                 <option>Canada</option>
-                                                <option>North America</option>
-                                                <option>Latin America</option>
+                                                <option>Europe</option>
                                                 <option>South America</option>
                                                 <option>Central America</option>
-
-                                                <option>Europe</option>
-                                                <option>Western Europe</option>
-                                                <option>Eastern Europe</option>
-                                                <option>Northern Europe</option>
-                                                <option>Southern Europe</option>
-
                                                 <option>Asia</option>
-                                                <option>South Asia</option>
-                                                <option>Southeast Asia</option>
-                                                <option>East Asia</option>
-                                                <option>Central Asia</option>
                                                 <option>Middle East</option>
-
                                                 <option>Africa</option>
-                                                <option>North Africa</option>
-                                                <option>Sub-Saharan Africa</option>
-
                                                 <option>Australia</option>
-                                                <option>New Zealand</option>
-                                                <option>Oceania</option>
-
-                                                <option>Global</option>
-                                                <option>Remote / Distributed</option>
                                             </select>
                                         </div>
                                     </div>
@@ -239,57 +218,33 @@ $directory = get_stylesheet_directory_uri();
                                             <select class="form-control select2-multiple" name="languages[]" multiple>
                                                 <option>English</option>
                                                 <option>Spanish</option>
-                                                <option>Hindi</option>
-                                                <option>Bengali</option>
-                                                <option>Urdu</option>
-                                                <option>Punjabi</option>
-                                                <option>Tamil</option>
-                                                <option>Telugu</option>
-                                                <option>Marathi</option>
-                                                <option>Gujarati</option>
-                                                <option>Kannada</option>
-                                                <option>Malayalam</option>
-
+                                                <option>French</option>
                                                 <option>Mandarin Chinese</option>
-                                                <option>Cantonese</option>
+                                                <option>Arabic</option>
+                                                <option>Hindi</option>
+                                                <option>Portuguese</option>
+                                                <option>Russian</option>
+                                                <option>German</option>
                                                 <option>Japanese</option>
                                                 <option>Korean</option>
-
-                                                <option>French</option>
-                                                <option>German</option>
                                                 <option>Italian</option>
-                                                <option>Portuguese</option>
-                                                <option>Dutch</option>
-                                                <option>Greek</option>
-                                                <option>Polish</option>
-                                                <option>Russian</option>
-                                                <option>Ukrainian</option>
                                                 <option>Turkish</option>
-
-                                                <option>Arabic</option>
-                                                <option>Persian (Farsi)</option>
-                                                <option>Hebrew</option>
-
-                                                <option>Swahili</option>
-                                                <option>Zulu</option>
-                                                <option>Afrikaans</option>
-
-                                                <option>Thai</option>
                                                 <option>Vietnamese</option>
                                                 <option>Indonesian</option>
                                                 <option>Malay</option>
-                                                <option>Filipino (Tagalog)</option>
-
+                                                <option>Thai</option>
+                                                <option>Dutch</option>
+                                                <option>Polish</option>
+                                                <option>Greek</option>
+                                                <option>Ukrainian</option>
+                                                <option>Persian (Farsi)</option>
+                                                <option>Hebrew</option>
+                                                <option>Swahili</option>
+                                                <option>Afrikaans</option>
                                                 <option>Norwegian</option>
                                                 <option>Swedish</option>
                                                 <option>Danish</option>
                                                 <option>Finnish</option>
-                                                <option>Icelandic</option>
-
-                                                <option>Irish</option>
-                                                <option>Welsh</option>
-                                                <option>Scottish Gaelic</option>
-
                                                 <option>Other</option>
                                             </select>
                                         </div>
@@ -620,7 +575,10 @@ $directory = get_stylesheet_directory_uri();
 
                                     <div class="col-12">
                                         <div class="range_area" data-name="industry">
-                                            <label class="form-label">Industry Depth</label>
+                                            <label class="form-label">Industry Depth
+                                                <i class="fa-solid fa-info info_icon ms-1" data-bs-toggle="tooltip"
+                                                    title="Rate your comfort level"></i>
+                                            </label>
 
                                             <div class="range_wrapper">
                                                 <div class="range_track">
@@ -641,7 +599,10 @@ $directory = get_stylesheet_directory_uri();
 
                                     <div class="col-12">
                                         <div class="range_area" data-name="network">
-                                            <label class="form-label">Board-Level Network Strength</label>
+                                            <label class="form-label">Board-Level Network Strength
+                                                <i class="fa-solid fa-info info_icon ms-1" data-bs-toggle="tooltip"
+                                                    title="Rate your network strength"></i>
+                                            </label>
 
                                             <div class="range_wrapper">
                                                 <div class="range_track">
@@ -660,23 +621,15 @@ $directory = get_stylesheet_directory_uri();
                                         </div>
                                     </div>
 
-                                    <!-- SELECT FIELD -->
-                                    <div class="col-12">
-                                        <div class="select_area">
-                                            <label class="form-label">Public Recognition or Thought Leadership</label>
-                                            <select class="form-control select2" name="recognition">
-                                                <option value="">Select option</option>
-                                                <option value="0">None</option>
-                                                <option value="5">Moderate</option>
-                                                <option value="10">Significant</option>
-                                            </select>
-                                        </div>
-                                    </div>
+                                    
 
                                     <!-- UNIQUE -->
                                     <div class="col-12">
                                         <div class="range_area" data-name="unique">
-                                            <label class="form-label">Unique Perspective Contribution</label>
+                                            <label class="form-label">Unique Perspective Contribution
+                                                <i class="fa-solid fa-info info_icon ms-1" data-bs-toggle="tooltip"
+                                                    title="Rate your unique perspective"></i>
+                                            </label>
 
                                             <div class="range_wrapper">
                                                 <div class="range_track">
@@ -695,6 +648,19 @@ $directory = get_stylesheet_directory_uri();
                                         </div>
                                     </div>
 
+                                    <!-- SELECT FIELD -->
+                                    <div class="col-12">
+                                        <div class="select_area">
+                                            <label class="form-label">Public Recognition or Thought Leadership</label>
+                                            <select class="form-control select2" name="recognition">
+                                                <option value="">Select option</option>
+                                                <option value="0">None</option>
+                                                <option value="5">Moderate</option>
+                                                <option value="10">Significant</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
 
 
                                 </div>
@@ -709,30 +675,6 @@ $directory = get_stylesheet_directory_uri();
 
                             <div class="inner_form_area">
                                 <div class="row gy-3">
-
-                                    <!-- Expertise Tags -->
-                                    <div class="col-12">
-                                        <div class="select_area">
-                                            <label class="form-label">
-                                                What Expertise Do You Bring to Boards?
-                                                <i class="fa-solid fa-info info_icon ms-1" data-bs-toggle="tooltip"
-                                                    title="Select your expertise areas"></i>
-                                            </label>
-
-                                            <select class="form-control select2-multiple" name="expertise[]" multiple>
-
-                                                <option>Strategy</option>
-                                                <option>Finance</option>
-                                                <option>Technology</option>
-                                                <option>Operations</option>
-                                                <option>Risk Management</option>
-                                                <option>Transformation</option>
-                                                <option>Global Expansion</option>
-                                                <option>Digital Innovation</option>
-                                            </select>
-                                        </div>
-                                    </div>
-
                                     <!-- Board Type -->
                                     <div class="col-12">
                                         <div class="select_area">

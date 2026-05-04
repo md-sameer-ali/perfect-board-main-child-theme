@@ -1,31 +1,31 @@
 jQuery(document).ready(function ($) {
 
-    function injectStepScores() {
+    // function injectStepScores() {
 
-        $(".form-step").each(function () {
+    //     $(".form-step").each(function () {
 
-            if ($(this).find(".step-score").length === 0) {
+    //         if ($(this).find(".step-score").length === 0) {
 
-                $(this).find("h2").after(`
-                <div class="step-score-wrapper">
+    //             $(this).find("h2").after(`
+    //             <div class="step-score-wrapper">
 
-                    <!-- STATIC -->
-                    <div class="step-score badge bg-dark mt-2">
-                        Score: 0
-                    </div>
+    //                 <!-- STATIC -->
+    //                 <div class="step-score badge bg-dark mt-2">
+    //                     Score: 0
+    //                 </div>
 
-                    <!-- FLOAT (HIDDEN INIT) -->
-                    <div class="step-score-float badge bg-dark mt-2 d-none">
-                        Score: 0
-                    </div>
+    //                 <!-- FLOAT (HIDDEN INIT) -->
+    //                 <div class="step-score-float badge bg-dark mt-2 d-none">
+    //                     Score: 0
+    //                 </div>
 
-                </div>
-            `);
+    //             </div>
+    //         `);
 
-            }
+    //         }
 
-        });
-    }
+    //     });
+    // }
     $(window).on("scroll", function () {
 
         let scrollTop = $(window).scrollTop();
@@ -334,17 +334,13 @@ jQuery(document).ready(function ($) {
 
         let score = 0;
 
-        /* ---------------- BOARD EXPERTISE (MAX 25) ---------------- */
-        let expertise = $('[name="expertise[]"]').val() || [];
-        score += Math.min(expertise.length * 5, 25);
-
-        /* ---------------- GOVERNANCE STRENGTHS (MAX 25) ---------------- */
+        /* ---------------- GOVERNANCE STRENGTHS (MAX 35) ---------------- */
         let strengths = $('[name="strengths[]"]').val() || [];
-        score += Math.min(strengths.length * 5, 25);
+        score += Math.min(strengths.length * 7, 35);
 
-        /* ---------------- STRATEGIC STRENGTHS (MAX 25) ---------------- */
+        /* ---------------- STRATEGIC STRENGTHS (MAX 35) ---------------- */
         let strategic = $('[name="strategic[]"]').val() || [];
-        score += Math.min(strategic.length * 5, 25);
+        score += Math.min(strategic.length * 7, 35);
 
         /* ---------------- MENTORING (MAX 10) ---------------- */
         let mentoring = parseInt($('[name="mentoring"]').val()) || 0;
@@ -354,7 +350,7 @@ jQuery(document).ready(function ($) {
         let international = parseInt($('[name="international"]').val()) || 0;
         score += international;
 
-        /* ---------------- TIME (MAX 10 INPUT, FINAL CAP BELOW) ---------------- */
+        /* ---------------- TIME (MAX 10) ---------------- */
         let time = parseInt($('[name="time"]').val()) || 0;
         score += time;
 
@@ -386,7 +382,7 @@ jQuery(document).ready(function ($) {
         updateStepScores();
     }
 
-    injectStepScores();
+    // injectStepScores();
 
     // updateStepScores is called after every input change to update the individual step scores in the UI
     function updateStepScores() {

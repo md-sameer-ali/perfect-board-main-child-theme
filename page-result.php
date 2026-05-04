@@ -82,6 +82,36 @@ $geoText        = !empty($geo)            ? implode(", ", $geo)            : "";
 $functionalText = !empty($functional)     ? implode(", ", $functional)     : "";
 $certText       = !empty($certifications) ? implode(", ", $certifications) : "";
 
+// ================= EXPERTISE MAPPING =================
+$expertise_map = [
+    "Finance"            => "financial strategy",
+    "Strategy"           => "corporate strategy",
+    "Marketing"          => "marketing leadership",
+    "Operations"         => "operational excellence",
+    "Technology"         => "technology leadership",
+    "Risk Management"    => "risk management",
+    "Transformation"     => "business transformation",
+    "Global Expansion"   => "global expansion",
+    "Digital Innovation" => "digital innovation",
+    "HR"                 => "human capital strategy",
+    "Legal"              => "legal and compliance",
+    "Sales"              => "sales and revenue growth",
+];
+
+$mappedFunctional = array_map(fn($e) => $expertise_map[$e] ?? strtolower($e), $functional);
+
+// Natural list: "a, b, and c"
+function naturalListResult(array $items, string $fallback = ''): string {
+    $items = array_filter($items);
+    if (empty($items)) return $fallback;
+    $items = array_values($items);
+    if (count($items) === 1) return $items[0];
+    $last = array_pop($items);
+    return implode(", ", $items) . ", and " . $last;
+}
+
+$functionalMapped = ucfirst(naturalListResult($mappedFunctional));
+
 // ================= BOARD LEVEL LABEL =================
 if ($score >= 85)      $level = "Public Company Ready";
 elseif ($score >= 70)  $level = "Advanced Board Candidate";
@@ -134,7 +164,19 @@ else                   $level = "Early Board Candidate";
                                         <?php endif; ?>
 
                                         <?php if (!empty($industry)) : ?>
-                                            <li><strong>Primary Industry:</strong> <?php echo esc_html($industry); ?></li>
+                                            <li>
+                                                <strong>
+                                                    <?php echo (count(explode(',', $industry)) > 1) ? 'Primary Industries:' : 'Primary Industry:'; ?>
+                                                </strong>
+                                                <?php echo esc_html($industry); ?>
+                                            </li>
+                                        <?php endif; ?>
+
+                                        <?php if (!empty($functional)) : ?>
+                                            <li>
+                                                <strong>Expertise:</strong>
+                                                <?php echo esc_html($functionalMapped); ?>
+                                            </li>
                                         <?php endif; ?>
 
                                         <?php if (!empty($geo)) : ?>
@@ -217,13 +259,6 @@ else                   $level = "Early Board Candidate";
                                             <?php if (!empty($narrative_summary)): ?>
                                                 <p><?php echo esc_html($narrative_summary); ?></p>
                                             <?php endif; ?>
-
-                                            <?php if (!empty($benchmark_statements)): ?>
-                                                <p>
-                                                    <strong>Benchmark Comparison</strong><br>
-                                                    <?php echo esc_html($benchmark_statements[0]); ?>
-                                                </p>
-                                            <?php endif; ?>
                                         </div>
                                         <div class="common_shadow_box score_box_info_area">
                                             <h3>Score Breakdown</h3>
@@ -231,27 +266,6 @@ else                   $level = "Early Board Candidate";
                                                 dimensions:
                                             </p>
                                             <div id="spiderChart" class="spiderChart"></div>
-                                            <ul>
-                                                <li> <strong>Governance Experience</strong> — Experience serving on
-                                                    boards or
-                                                    governance committees</li>
-                                                <li> <strong>Leadership Experience</strong> — Executive leadership roles
-                                                    and
-                                                    organizational responsibility</li>
-                                                <li> <strong>Strategic Expertise</strong> — Involvement in corporate
-                                                    strategy and
-                                                    transformation</li>
-                                                <li> <strong>Financial Literacy</strong> — Oversight of financial
-                                                    performance,
-                                                    reporting, and risk</li>
-                                                <li> <strong>Industry Expertise</strong> — Depth of domain knowledge
-                                                    within a
-                                                    specific industry</li>
-                                                <li> <strong>Network & Reputation</strong> — Professional influence and
-                                                    board-level network
-                                                    strength</li>
-                                            </ul>
-                                            <p>Each dimension contributes to your overall readiness score.</p>
                                         </div>
                                     </div>
                                 </div>
@@ -301,7 +315,7 @@ else                   $level = "Early Board Candidate";
                                     </div>
                                 </div>
                                 <div class="col-12">
-                                    <div class="common_shadow_box score_box_info_area">
+                                    <div class="common_shadow_box score_box_info_area d-none">
                                         <h3>Actionable Insights</h3>
                                         <p>PerfectBoard provides targeted recommendations to help strengthen your board
                                             candidacy.</p>

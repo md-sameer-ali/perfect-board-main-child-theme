@@ -67,7 +67,6 @@ $degree_map = [
 ];
 $degree         = $degree_map[$_POST['degree'] ?? ''] ?? '';
 $ma             = safeStr($_POST['ma'] ?? '');
-$expertise      = json_encode($_POST['expertise'] ?? []);
 $board_interest = json_encode($_POST['board_interest'] ?? []);
 $motivation     = safeStr($_POST['motivation'] ?? '');
 
@@ -192,8 +191,6 @@ $expertise_map = [
 $functionalArr   = json_decode($functional, true) ?? [];
 $mappedExpertise = array_map(fn($e) => $expertise_map[$e] ?? strtolower($e), $functionalArr);
 $expertiseText   = naturalList($mappedExpertise, "multiple business areas");
-
-$expertiseArr = json_decode($expertise, true) ?? [];
 
 // ==============================
 // GOVERNANCE PHRASE
@@ -504,41 +501,76 @@ function fitLevel(float $score): string {
 }
 
 // Narratives per board type
+// Narratives per board type
 $board_narratives = [
-    "Public Company Board" => [
+ 
+    "Public Company Board" => $governance >= 75 ? [
         "Your governance experience and executive leadership position you strongly for public company board roles, where fiduciary responsibility and strategic oversight are paramount.",
         "Your leadership depth and governance exposure align well with the expectations of public company boards.",
-        "Your executive background and strategic expertise reflect strong alignment with public company director profiles."
+        "Your executive background and strong governance experience reflect alignment with public company director profiles."
+    ] : [
+        "Your executive leadership experience positions you as a developing candidate for public company board roles.",
+        "Building on your leadership foundation, you are progressing toward public company board readiness.",
+        "Your professional background provides a strong starting point for public company board candidacy."
     ],
-    "Private Company Board" => [
+ 
+    "Private Company Board" => ($leadership >= 70 && $industry_score >= 70) ? [
         "Your leadership experience and industry expertise align well with mid-market companies seeking experienced operators on their boards.",
         "Your operational background and strategic insight position you well for private company board roles focused on growth and transformation.",
         "Your executive experience makes you a strong candidate for private company boards seeking strategic and operational guidance."
+    ] : [
+        "Your developing leadership and industry experience provides a foundation for private company board candidacy.",
+        "Building your industry and leadership profile will strengthen your fit for private company board roles.",
+        "Your professional background is progressing toward the requirements of private company board service."
     ],
-    "Startup / Growth Board" => [
+ 
+    "Startup / Growth Board" => ($strategy_score >= 70 && $industry_score >= 70) ? [
         "Your strategic leadership experience positions you well to support companies navigating scaling and expansion challenges.",
         "Your industry expertise and strategic background align well with growth-stage companies seeking experienced board advisors.",
         "Your experience driving strategic initiatives makes you a strong fit for startup and growth-stage board roles."
+    ] : [
+        "Your strategic experience is developing toward the requirements of growth-stage board roles.",
+        "Building deeper strategy and industry expertise will strengthen your fit for startup advisory boards.",
+        "Your professional background provides a starting point for startup and growth-stage board candidacy."
     ],
-    "Audit Committee Role" => [
+ 
+    "Audit Committee Role" => $financial_score >= 75 ? [
         "Your financial expertise makes you a strong candidate for audit committee oversight positions.",
         "Your financial oversight experience and strategic background align well with audit committee responsibilities.",
         "Your depth in financial governance positions you strongly for audit committee roles within corporate boards."
+    ] : [
+        "Your financial background is developing toward audit committee requirements.",
+        "Expanding your financial oversight experience will strengthen your audit committee candidacy.",
+        "Building deeper financial governance expertise will position you well for audit committee roles."
     ],
-    "Nonprofit Board" => [
-        "Your leadership experience and community focus position you well for nonprofit board service.",
+ 
+    "Nonprofit Board" => ($governance >= 65 && $board_fit_scores["Nonprofit Board"] >= 50) ? [
+        "Your governance experience positions you well for nonprofit board leadership roles.",
         "Your professional background and governance exposure align with the expectations of nonprofit board directors.",
         "Your strategic and leadership capabilities make you a strong contributor to nonprofit board governance."
+    ] : [
+        "Nonprofit boards offer an excellent entry point for building formal governance experience.",
+        "Your professional background aligns well with nonprofit boards seeking experienced executives.",
+        "Nonprofit board service would provide valuable governance exposure to strengthen your overall board profile."
     ],
-    "Advisory Board" => [
+ 
+    // FIX: narrative condition was ($governance < 50 || $exp < 15) for the *positive early-stage* framing.
+    // The logic is inverted vs other board types — here low scores = advisory-first narrative.
+    // Gap must match: low governance/exp = "early stage" gap; high = experienced advisory gap.
+    "Advisory Board" => ($governance < 50 || $exp < 15) ? [
+        "Advisory board roles offer an ideal opportunity to build governance experience while contributing your industry expertise.",
+        "Your professional background makes you well suited for advisory positions where domain knowledge is valued.",
+        "Starting with advisory board roles will help you build the governance credentials needed for corporate board service."
+    ] : [
         "Your industry expertise and strategic experience position you well for advisory board roles where domain knowledge is highly valued.",
         "Your operational background makes you a strong candidate for advisory positions supporting executive leadership teams.",
         "Your sector knowledge and leadership experience align well with advisory board opportunities."
     ]
+ 
 ];
-
-// Gap + Action per board type
+ 
 $board_gaps = [
+ 
     "Public Company Board" => [
         "gap"    => $governance >= 75
                     ? "Expand public company board service experience"
@@ -547,35 +579,58 @@ $board_gaps = [
                     ? "Pursue formal public company board appointments"
                     : "Serve on a private or nonprofit board first to build governance credentials"
     ],
-
+ 
+    // FIX: gap now uses the same condition as the narrative ($leadership >= 70 && $industry_score >= 70)
+    // instead of checking $network (a completely different variable).
     "Private Company Board" => [
-        "gap"    => $network >= 75
-                    ? "Expand board-level relationships further"
-                    : "Board-level network needs further development",
-        "action" => $network >= 75
-                    ? "Leverage existing network to pursue board appointments"
-                    : "Engage with board search firms and director networking organizations"
+        "gap"    => ($leadership >= 70 && $industry_score >= 70)
+                    ? "Expand board-level network to access director opportunities"
+                    : "Leadership and industry profile needs further development",
+        "action" => ($leadership >= 70 && $industry_score >= 70)
+                    ? "Engage with board search firms and director networking organizations"
+                    : "Build deeper industry expertise and seek broader leadership roles"
     ],
+ 
+    // FIX: gap now reflects the actual narrative condition instead of a static string.
     "Startup / Growth Board" => [
-        "gap"    => "Startup ecosystem exposure could be strengthened",
-        "action" => "Join a startup advisory board to build early-stage company experience"
+        "gap"    => ($strategy_score >= 70 && $industry_score >= 70)
+                    ? "Direct startup ecosystem experience could be strengthened"
+                    : "Strategy and industry expertise needs further development for growth-stage boards",
+        "action" => ($strategy_score >= 70 && $industry_score >= 70)
+                    ? "Join a startup advisory board to build early-stage company experience"
+                    : "Develop deeper strategy expertise and engage with the startup ecosystem"
     ],
+ 
     "Audit Committee Role" => [
-        "gap"    => $financial_score >= 75 
-                    ? "Expand formal audit committee board service" 
+        "gap"    => $financial_score >= 75
+                    ? "Expand formal audit committee board service"
                     : "Formal audit committee experience is developing",
         "action" => $financial_score >= 75
                     ? "Seek formal audit committee appointments on corporate boards"
                     : "Participate in audit committee training or join a nonprofit audit committee"
     ],
+ 
+    // AFTER
     "Nonprofit Board" => [
-        "gap"    => "Nonprofit governance exposure is limited",
-        "action" => "Volunteer for a nonprofit board or committee to build governance experience"
+        "gap"    => ($governance >= 65 && $board_fit_scores["Nonprofit Board"] >= 50)
+                    ? "Expand nonprofit board leadership experience"
+                    : "Nonprofit governance exposure is limited",
+        "action" => ($governance >= 65 && $board_fit_scores["Nonprofit Board"] >= 50)
+                    ? "Pursue nonprofit board chair or committee lead roles"
+                    : "Volunteer for a nonprofit board or committee to build governance experience"
     ],
+ 
+    // FIX: gap now matches the narrative — ($governance < 50 || $exp < 15) = early stage;
+    // otherwise = experienced candidate seeking advisory roles.
     "Advisory Board" => [
-        "gap"    => "Formal board experience is at an early stage",
-        "action" => "Start with advisory roles to build board exposure and governance knowledge"
+        "gap"    => ($governance < 50 || $exp < 15)
+                    ? "Formal board experience is at an early stage"
+                    : "Advisory board network could be expanded further",
+        "action" => ($governance < 50 || $exp < 15)
+                    ? "Start with advisory roles to build board exposure and governance knowledge"
+                    : "Leverage your expertise to seek advisory appointments in your sector"
     ]
+ 
 ];
 
 // Build final board fit array
@@ -598,32 +653,22 @@ $board_fit_json = json_encode($board_fit);
 // SUMMARY TEMPLATE
 // ==============================
 if ($exp < 8) {
-
     $summary =
         "$name is an emerging professional in the $industryText sector with $exp years of experience in $expertiseText." .
         "\n\n" .
-        "In their role as $designationText at $companyText, $lastName has contributed to strategic initiatives and cross-functional projects supporting business growth and operational excellence." .
-        "\n\n" .
-        "They bring strengths in $strengthText and are building experience in governance, strategy, and leadership while developing their professional network within the industry.";
+        "In their role as $designationText at $companyText, $lastName has contributed to strategic initiatives and cross-functional projects supporting business growth and operational excellence.";
 
 } elseif ($exp < 18) {
-
     $summary =
         "$name is a senior executive with more than $exp years of leadership experience in the $industryText sector." .
         "\n\n" .
-        "In roles including $designationText at $companyText, $lastName has led $teamDesc and delivered strategic initiatives across $geoText." .
-        "\n\n" .
-        "They bring expertise in $expertiseText and governance exposure through $governance_phrase. Their strengths include $strengthText, positioning them well for board opportunities within $industryText.";
+        "In roles including $designationText at $companyText, $lastName has led $teamDesc and delivered strategic initiatives across $geoText.";
 
 } else {
-
     $summary =
         "$name is a seasoned executive with more than $exp years of leadership experience in the $industryText sector." .
         "\n\n" .
-        "In roles including $designationText at $companyText, $lastName has led large organizations and driven strategic initiatives across global markets." .
-        "\n\n" .
-        "They bring deep expertise in $expertiseText, along with $governance_phrase. Their strengths include $strengthText.";
-
+        "In roles including $designationText at $companyText, $lastName has led large organizations and driven strategic initiatives across global markets.";
 }
 
 // ==============================
@@ -658,7 +703,7 @@ $sql = "INSERT INTO board_profiles (
     '$industry_score', '$financial_score', '$strategy_score',
     '$final_score',
     '{$e($top_strengths_json)}', '{$e($governance_summary)}', '{$e($summary)}',
-    '{$e($degree)}', '{$e($ma)}', '{$e($expertise)}', '{$e($board_interest)}', '{$e($motivation)}',
+    '{$e($degree)}', '{$e($ma)}', '[]', '{$e($board_interest)}', '{$e($motivation)}',
     '{$e($strength_statements_json)}', '{$e($improvement_statements_json)}', '{$e($benchmark_statements_json)}', '{$e($narrative_summary)}', '{$e($board_fit_json)}'
 )";
 
@@ -701,7 +746,6 @@ Risk Experience:    $risk_exp
 
 --- NEW FIELDS ---
 M&A Experience:  $ma
-Expertise:       " . implode(', ', $expertiseArr) . "
 Board Interests: " . implode(', ', json_decode($board_interest, true) ?? []) . "
 Motivation:      $motivation
 

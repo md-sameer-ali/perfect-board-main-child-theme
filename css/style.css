@@ -1032,6 +1032,7 @@ input[type="submit"].common_btn:hover {
 
 .step-score {
     font-size: 16px;
+    display: none!important;
 }
 
 .float_score {
@@ -1144,6 +1145,7 @@ input[type="submit"].common_btn:hover {
 .spiderChart {
     width: 80%;
     margin-inline: auto;
+    min-height: clamp(300px, 21vw, 400px);
 }
 
 .profile_information_area {
@@ -1309,6 +1311,7 @@ input[type="submit"].common_btn:hover {
     font-weight: 600;
     padding: 4px 10px;
     border-radius: 20px;
+    flex: 0 0 auto;
 }
 
 .fit_badge_strong_fit        { background: #dcfce7; color: #16a34a; }
@@ -1353,7 +1356,12 @@ input[type="submit"].common_btn:hover {
 .fit_gap_action p {
     margin-bottom: 4px;
 }
-
+#spiderChartOnForm {
+    display: none !important;
+}
+.card.card-custom:has(#spiderChartOnForm) {
+    display: none !important;
+}
 
 /* RESPONSIVE  */
 /* RESPONSIVE  */
@@ -1429,3 +1437,4 @@ input[type="submit"].common_btn:hover {
         margin-bottom: 30px;
     }
 }
+
