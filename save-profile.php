@@ -333,36 +333,168 @@ $narrative_templates = [
     ]
 ];
 
+$final = (int)$final_score;
+if ($final >= 85)      $narrative_key = "public_ready";
+elseif ($final >= 70)  $narrative_key = "advanced";
+elseif ($final >= 55)  $narrative_key = "emerging";
+else                   $narrative_key = "early";
+
+$narrative_pool    = $narrative_templates[$narrative_key];
+$narrative_summary = $narrative_pool[array_rand($narrative_pool)];
+
 // ==============================
 // BENCHMARK TEMPLATES
 // ==============================
-$benchmark_templates = [
-    "Leadership" => [
-        "Comparable to the median S&P 500 director in leadership experience.",
-        "Strong alignment with leadership experience typically seen among corporate directors.",
-        "Leadership experience exceeds typical benchmarks for private company boards."
-    ],
-    "Industry" => [
-        "Industry expertise aligns with directors serving on companies within the $industryText sector.",
-        "Demonstrates strong sector knowledge comparable to many board directors.",
-        "Industry expertise aligns with growth-stage company board expectations."
-    ],
-    "Governance" => [
-        "Governance experience is developing relative to public company director benchmarks.",
-        "Governance exposure is comparable to many advisory board members.",
-        "Additional governance experience would strengthen alignment with public company boards."
-    ],
-    "Financial" => [
-        "Financial oversight capabilities align with many experienced corporate directors.",
-        "Financial governance expertise is comparable to audit committee members.",
-        "Financial expertise exceeds typical expectations for private company boards."
-    ],
-    "Strategy" => [
-        "Strategic expertise aligns with directors responsible for corporate oversight.",
-        "Risk management experience is comparable to senior executive directors.",
-        "Strategic leadership experience aligns with governance expectations for board directors."
-    ]
+// ==============================
+// BENCHMARK DATASET
+// ==============================
+$benchmark_dataset = [
+    "Micro Cap"  => ["Leadership" => 60, "Governance" => 40, "Financial" => 50, "Strategy" => 60, "Industry" => 65, "Network" => 40],
+    "Small Cap"  => ["Leadership" => 65, "Governance" => 50, "Financial" => 60, "Strategy" => 65, "Industry" => 70, "Network" => 50],
+    "Mid Cap"    => ["Leadership" => 70, "Governance" => 60, "Financial" => 65, "Strategy" => 70, "Industry" => 75, "Network" => 60],
+    "Large Cap"  => ["Leadership" => 80, "Governance" => 70, "Financial" => 70, "Strategy" => 80, "Industry" => 80, "Network" => 70],
+    "S&P 1500"   => ["Leadership" => 80, "Governance" => 75, "Financial" => 75, "Strategy" => 80, "Industry" => 80, "Network" => 75],
+    "S&P 500"    => ["Leadership" => 85, "Governance" => 80, "Financial" => 80, "Strategy" => 85, "Industry" => 85, "Network" => 80],
 ];
+
+// Candidate scores for benchmark comparison
+$candidate_benchmark_scores = [
+    "Leadership" => (float)$leadership,
+    "Governance" => (float)$governance,
+    "Financial"  => (float)$financial_score,
+    "Strategy"   => (float)$strategy_score,
+    "Industry"   => (float)$industry_score,
+    "Network"    => (float)$network,
+];
+
+// Strength and gap label mapping
+$strength_label_map = [
+    "Leadership" => "executive leadership",
+    "Governance" => "governance experience",
+    "Financial"  => "financial oversight",
+    "Strategy"   => "corporate strategy",
+    "Industry"   => "industry expertise",
+    "Network"    => "board-level network"
+];
+
+// Gap classification
+// FIXED - matches docx spec
+function classifyGap(float $gap): string {
+    if ($gap >= 0)   return "comparable";
+    if ($gap >= -10) return "slight_gap";
+    if ($gap >= -25) return "developing";
+    return "significant_gap";
+}
+
+// Calculate benchmark comparison for each level
+$benchmark_comparisons = [];
+
+foreach ($benchmark_dataset as $benchmark_name => $benchmark_scores) {
+
+    $gaps           = [];
+    $strength_areas = [];
+    $gap_areas      = [];
+    $abs_gaps       = [];
+
+    foreach ($benchmark_scores as $dimension => $benchmark_score) {
+        $candidate_score = $candidate_benchmark_scores[$dimension] ?? 0;
+        $gap             = $candidate_score - $benchmark_score;
+        $gaps[$dimension]    = $gap;
+        $abs_gaps[]          = abs($gap);
+        $classification      = classifyGap($gap);
+
+        // ✅ ONLY strong = strength
+        if ($classification === "comparable") {
+            $strength_areas[] = $strength_label_map[$dimension];
+        } else {
+            $gap_areas[] = $strength_label_map[$dimension];
+        }
+    }
+
+    $gap_count = count($gap_areas);
+    $total_dimensions = count($benchmark_scores);
+
+    // Readiness score for this benchmark
+    $avg_gap         = array_sum($abs_gaps) / count($abs_gaps);
+    $readiness_score = max(0, round(100 - $avg_gap));
+
+    // Overall fit level for this benchmark
+    $significant_gap_count = 0;
+
+    foreach ($gaps as $g) {
+        if ($g < -25) $significant_gap_count++;
+    }
+
+    // ✅ Base on readiness (PRIMARY)
+    if      ($readiness_score >= 85) $fit_level = "strong";
+    elseif  ($readiness_score >= 70) $fit_level = "moderate";
+    elseif  ($readiness_score >= 55) $fit_level = "developing";
+    else                             $fit_level = "not_ready";
+
+    // ✅ Soft adjustment ONLY (no hard override)
+    if ($fit_level === "moderate" && $significant_gap_count >= 2) {
+        $fit_level = "developing";
+    }
+
+    // Hard downgrade: only if very high gaps OR severe gaps
+    // Step-down logic (DOCX aligned)
+    if ($gap_count >= 5 || $significant_gap_count >= 3) {
+
+        if ($fit_level === "strong") {
+            $fit_level = "moderate";
+        } elseif ($fit_level === "moderate") {
+            $fit_level = "developing";
+        } elseif ($fit_level === "developing") {
+            $fit_level = "not_ready";
+        }
+
+    }
+
+    if (!empty($gap_areas) && $fit_level === "strong") {
+        $fit_level = "moderate";
+    }
+   
+    // Build natural language lists
+    $strength_text = naturalList($strength_areas, "leadership experience");
+    $gap_text = naturalList($gap_areas, "key areas");
+
+    $strength_text = str_replace(", and", " and", $strength_text);
+    $gap_text = str_replace(", and", " and", $gap_text);
+
+
+    // Generate narrative based on fit level
+    switch ($fit_level) {
+        case "strong":
+            $narrative = "You are well aligned with $benchmark_name boards, supported by your strengths in $strength_text.";
+            break;
+        case "moderate":
+            if (!empty($gap_areas)) {
+                $narrative = "Your experience aligns with many expectations for $benchmark_name boards, particularly in $strength_text, though $gap_text are still developing.";
+            } else {
+                $narrative = "Your experience aligns well with $benchmark_name board expectations, supported by your strengths in $strength_text.";
+            }
+            break;
+        case "developing":
+            if (!empty($gap_areas)) {
+                $narrative = "You are progressing toward $benchmark_name board readiness, with strengths in $strength_text, while $gap_text remain below typical expectations.";
+            } else {
+                $narrative = "You are progressing toward $benchmark_name board readiness, with strengths in $strength_text.";
+            }
+            break;
+        default:
+            $narrative = "Additional experience in $gap_text would be required to align with $benchmark_name board expectations.";
+            break;
+    }
+
+    $benchmark_comparisons[] = [
+        "benchmark"       => $benchmark_name,
+        "readiness_score" => $readiness_score,
+        "fit_level"       => $fit_level,
+        "strength_areas"  => $strength_areas,
+        "gap_areas"       => $gap_areas,
+        "narrative"       => $narrative
+    ];
+}
 
 // ==============================
 // SELECTION LOGIC
@@ -378,46 +510,32 @@ $score_map = [
 
 $strength_statements    = [];
 $improvement_statements = [];
-$benchmark_statements   = [];
+
+// Use S&P 500 as reference benchmark for gap analysis
+$sp500_benchmark = $benchmark_dataset["S&P 500"];
 
 foreach ($score_map as $dimension => $score) {
 
-    // Strengths — score >= 75
-    if ($score >= 75 && isset($strength_templates[$dimension])) {
+    $benchmark_score = $sp500_benchmark[$dimension] ?? 75;
+    $gap             = $score - $benchmark_score;
+
+    // Strengths — score >= 75 OR gap >= -5
+    if (($score >= 75 || $gap >= -5) && isset($strength_templates[$dimension])) {
         $pool = $strength_templates[$dimension];
         $strength_statements[] = $pool[array_rand($pool)];
     }
 
-    // Improvements — score < 65
-    if ($score < 65 && isset($improvement_templates[$dimension])) {
+    // Improvements — score < 65 OR gap < -15
+    if (($score < 65 || $gap < -15) && isset($improvement_templates[$dimension])) {
         $pool = $improvement_templates[$dimension];
         $improvement_statements[] = $pool[array_rand($pool)];
     }
-
-    // Benchmarks — always shown
-    if (isset($benchmark_templates[$dimension])) {
-        $pool = $benchmark_templates[$dimension];
-        $benchmark_statements[$dimension] = $pool[array_rand($pool)];
-    }
 }
-
-// ==============================
-// NARRATIVE — based on final score
-// ==============================
-$final = (int)$final_score;
-
-if ($final >= 85)      $narrative_key = "public_ready";
-elseif ($final >= 70)  $narrative_key = "advanced";
-elseif ($final >= 55)  $narrative_key = "emerging";
-else                   $narrative_key = "early";
-
-$narrative_pool    = $narrative_templates[$narrative_key];
-$narrative_summary = $narrative_pool[array_rand($narrative_pool)];
 
 // Encode for DB
 $strength_statements_json    = json_encode($strength_statements);
 $improvement_statements_json = json_encode($improvement_statements);
-$benchmark_statements_json   = json_encode(array_values($benchmark_statements));
+$benchmark_statements_json   = json_encode($benchmark_comparisons);
 
 // ==============================
 // BOARD FIT OPPORTUNITIES
@@ -489,13 +607,14 @@ foreach ($board_type_weights as $board_type => $weights) {
 // Sort by fit score descending
 arsort($board_fit_scores);
 
-// Pick top 3
-$top3_boards = array_slice($board_fit_scores, 0, 3, true);
+// Pick all 6 for slider
+$top3_boards = array_slice($board_fit_scores, 0, 6, true);
 
 // Fit level label
+// WITH
 function fitLevel(float $score): string {
     if ($score >= 80) return "Strong Fit";
-    if ($score >= 65) return "Competitive";
+    if ($score >= 70) return "Competitive";
     if ($score >= 50) return "Moderate Fit";
     return "Developing";
 }
@@ -527,7 +646,7 @@ $board_narratives = [
     "Startup / Growth Board" => ($strategy_score >= 70 && $industry_score >= 70) ? [
         "Your strategic leadership experience positions you well to support companies navigating scaling and expansion challenges.",
         "Your industry expertise and strategic background align well with growth-stage companies seeking experienced board advisors.",
-        "Your experience driving strategic initiatives makes you a strong fit for startup and growth-stage board roles."
+        "Your experience driving strategic initiatives aligns well with startup and growth-stage board roles."
     ] : [
         "Your strategic experience is developing toward the requirements of growth-stage board roles.",
         "Building deeper strategy and industry expertise will strengthen your fit for startup advisory boards.",
@@ -547,7 +666,7 @@ $board_narratives = [
     "Nonprofit Board" => ($governance >= 65 && $board_fit_scores["Nonprofit Board"] >= 50) ? [
         "Your governance experience positions you well for nonprofit board leadership roles.",
         "Your professional background and governance exposure align with the expectations of nonprofit board directors.",
-        "Your strategic and leadership capabilities make you a strong contributor to nonprofit board governance."
+        "Your strategic and leadership capabilities position you well as a contributor to nonprofit board governance."
     ] : [
         "Nonprofit boards offer an excellent entry point for building formal governance experience.",
         "Your professional background aligns well with nonprofit boards seeking experienced executives.",
@@ -562,9 +681,9 @@ $board_narratives = [
         "Your professional background makes you well suited for advisory positions where domain knowledge is valued.",
         "Starting with advisory board roles will help you build the governance credentials needed for corporate board service."
     ] : [
-        "Your industry expertise and strategic experience position you well for advisory board roles where domain knowledge is highly valued.",
+        "Your industry expertise and strategic experience are assets for advisory board roles where domain knowledge is highly valued.",
         "Your operational background makes you a strong candidate for advisory positions supporting executive leadership teams.",
-        "Your sector knowledge and leadership experience align well with advisory board opportunities."
+        "Your sector knowledge and leadership experience support your candidacy for advisory board opportunities."
     ]
  
 ];
@@ -767,8 +886,8 @@ Narrative: $narrative_summary
 --- IMPROVEMENTS ---
 " . implode("\n", array_map(fn($s) => "• $s", $improvement_statements)) . "
 
---- BENCHMARKS ---
-" . implode("\n", array_map(fn($s) => "• $s", array_values($benchmark_statements))) . "
+--- BENCHMARK COMPARISONS ---
+" . implode("\n", array_map(fn($b) => "• {$b['benchmark']}: {$b['narrative']}", $benchmark_comparisons)) . "
 
 --- BOARD FIT OPPORTUNITIES ---
 " . implode("\n", array_map(fn($b) => "• {$b['type']} — {$b['fit_score']}% ({$b['fit_level']})\n  {$b['narrative']}\n  Gap: {$b['gap']}\n  Action: {$b['action']}", $board_fit)) . "

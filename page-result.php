@@ -59,7 +59,8 @@ $top_strengths  = !empty($data->top_strengths)  ? json_decode($data->top_strengt
 // ================= NEW JSON FIELDS =================
 $strength_statements    = !empty($data->strength_statements)    ? json_decode($data->strength_statements,    true) : [];
 $improvement_statements = !empty($data->improvement_statements) ? json_decode($data->improvement_statements, true) : [];
-$benchmark_statements   = !empty($data->benchmark_statements)   ? json_decode($data->benchmark_statements,   true) : [];
+$benchmark_comparisons  = !empty($data->benchmark_statements)   ? json_decode($data->benchmark_statements,   true) : [];
+$benchmark_comparisons  = is_array($benchmark_comparisons)      ? $benchmark_comparisons                            : [];
 
 // Ensure arrays
 $geo                    = is_array($geo)                    ? $geo                    : [];
@@ -68,7 +69,6 @@ $certifications         = is_array($certifications)         ? $certifications   
 $top_strengths          = is_array($top_strengths)          ? $top_strengths          : [];
 $strength_statements    = is_array($strength_statements)    ? $strength_statements    : [];
 $improvement_statements = is_array($improvement_statements) ? $improvement_statements : [];
-$benchmark_statements   = is_array($benchmark_statements)   ? $benchmark_statements   : [];
 
 // ================= NARRATIVE =================
 $narrative_summary = $data->narrative_summary ?? '';
@@ -118,7 +118,9 @@ elseif ($score >= 70)  $level = "Advanced Board Candidate";
 elseif ($score >= 55)  $level = "Emerging Board Candidate";
 else                   $level = "Early Board Candidate";
 
-
+// echo "<pre>";
+// print_r($benchmark_comparisons);
+// echo "</pre>";
 ?>
 
     <section class="information_about_scoring">
@@ -290,7 +292,7 @@ else                   $level = "Early Board Candidate";
                                         <!-- IMPROVEMENTS -->
                                         <div class="common_shadow_box score_box_info_area improvement_wrapper ci_box_content">
                                             <h3>Areas of Improvement</h3>
-                                            <p>While your executive leadership background is strong, a few areas could further strengthen your board candidacy.</p>
+                                            <p>The following areas represent opportunities to further strengthen your board candidacy.</p>
                                             <ul>
                                                 <?php foreach ($improvement_statements as $s): ?>
                                                     <li><?php echo htmlspecialchars($s) ?></li>
@@ -303,15 +305,33 @@ else                   $level = "Early Board Candidate";
                                         </div>
 
                                         <!-- BENCHMARKS -->
-                                         <?php if (!empty($benchmark_statements)): ?>
+                                        <?php if (!empty($benchmark_comparisons)): ?>
                                             <div class="common_shadow_box score_box_info_area">
                                                 <h3>Benchmark Comparison</h3>
-                                                <?php foreach ($benchmark_statements as $s): ?>
-                                                    <p><?php echo htmlspecialchars($s) ?></p>
-                                                <?php endforeach; ?>
+                                                <p>Your profile has been compared against board director benchmarks across company sizes.</p>
+                                                <div class="benchmark_comparison_wrapper">
+                                                    <?php foreach ($benchmark_comparisons as $b): ?>
+                                                        <div class="benchmark_comparison_row benchmark_<?php echo esc_attr($b['fit_level']); ?>">
+                                                            <div class="benchmark_label">
+                                                                <strong><?php echo esc_html($b['benchmark']); ?></strong>
+                                                                <span class="benchmark_badge benchmark_badge_<?php echo esc_attr($b['fit_level']); ?>">
+                                                                    <?php
+                                                                   $fit_labels = [
+                                                                        'strong'    => 'Strong Fit',
+                                                                        'moderate'  => 'Moderate Fit',  // ← correct
+                                                                        'developing'=> 'Developing',
+                                                                        'not_ready' => 'Not Ready'
+                                                                    ];
+                                                                    echo esc_html($fit_labels[$b['fit_level']] ?? $b['fit_level']);
+                                                                    ?>
+                                                                </span>
+                                                            </div>
+                                                            <p class="benchmark_narrative"><?php echo esc_html($b['narrative']); ?></p>
+                                                        </div>
+                                                    <?php endforeach; ?>
+                                                </div>
                                             </div>
                                         <?php endif; ?>
-
                                     </div>
                                 </div>
                                 <div class="col-12">
@@ -365,26 +385,33 @@ else                   $level = "Early Board Candidate";
                                             <div class="common_shadow_box score_box_info_area">
                                                 <h3>Board Fit Opportunities</h3>
                                                 <p>Based on your profile, PerfectBoard has identified the board opportunities where you are most competitive today.</p>
-                                                <div class="board_fit_wrapper">
-                                                    <?php foreach ($board_fit as $fit): ?>
-                                                        <div class="board_fit_card">
-                                                            <div class="board_fit_header">
-                                                                <h4><?php echo htmlspecialchars($fit['type']) ?></h4>
-                                                                <span class="fit_badge fit_badge_<?php echo strtolower(str_replace([' ', '/'], '_', $fit['fit_level'])) ?>">
-                                                                    <?php echo htmlspecialchars($fit['fit_level']) ?>
-                                                                </span>
+                                                <div class="swiper boardFitSwiper">
+                                                    <div class="swiper-wrapper">
+                                                        <?php foreach ($board_fit as $fit): ?>
+                                                            <div class="swiper-slide">
+                                                                <div class="board_fit_card">
+                                                                    <div class="board_fit_header">
+                                                                        <h4><?php echo htmlspecialchars($fit['type']); ?></h4>
+                                                                        <span class="fit_badge fit_badge_<?php echo strtolower(str_replace([' ', '/'], '_', $fit['fit_level'])); ?>">
+                                                                            <?php echo htmlspecialchars($fit['fit_level']); ?>
+                                                                        </span>
+                                                                    </div>
+                                                                    <div class="fit_score_bar">
+                                                                        <div class="fit_score_fill" style="width: <?php echo $fit['fit_score']; ?>%"></div>
+                                                                    </div>
+                                                                    <p class="fit_score_label"><?php echo $fit['fit_score']; ?>% Fit</p>
+                                                                    <p class="fit_narrative"><?php echo htmlspecialchars($fit['narrative']); ?></p>
+                                                                    <div class="fit_gap_action">
+                                                                        <p><strong>Gap:</strong> <?php echo htmlspecialchars($fit['gap']); ?></p>
+                                                                        <p><strong>Action:</strong> <?php echo htmlspecialchars($fit['action']); ?></p>
+                                                                    </div>
+                                                                </div>
                                                             </div>
-                                                            <div class="fit_score_bar">
-                                                                <div class="fit_score_fill" style="width: <?php echo $fit['fit_score'] ?>%"></div>
-                                                            </div>
-                                                            <p class="fit_score_label"><?php echo $fit['fit_score'] ?>% Fit</p>
-                                                            <p class="fit_narrative"><?php echo htmlspecialchars($fit['narrative']) ?></p>
-                                                            <div class="fit_gap_action">
-                                                                <p><strong>Gap:</strong> <?php echo htmlspecialchars($fit['gap']) ?></p>
-                                                                <p><strong>Action:</strong> <?php echo htmlspecialchars($fit['action']) ?></p>
-                                                            </div>
-                                                        </div>
-                                                    <?php endforeach; ?>
+                                                        <?php endforeach; ?>
+                                                    </div>
+                                                    <div class="swiper-pagination"></div>
+                                                    <div class="swiper-button-prev"></div>
+                                                    <div class="swiper-button-next"></div>
                                                 </div>
                                             </div>
                                         </div>

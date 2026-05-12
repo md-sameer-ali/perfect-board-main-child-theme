@@ -144,3 +144,27 @@ jQuery(document).ready(function ($) {
 
     }
 });
+
+// Board Fit Swiper
+if (document.querySelector('.boardFitSwiper')) {
+    new Swiper('.boardFitSwiper', {
+        slidesPerView: 1,
+        spaceBetween: 30,
+        pagination: {
+            el: '.swiper-pagination',
+            clickable: true,
+        },
+        navigation: {
+            nextEl: '.swiper-button-next',
+            prevEl: '.swiper-button-prev',
+        },
+        breakpoints: {
+            768: {
+                slidesPerView: 2,
+            },
+            1551: {
+                slidesPerView: 3,
+            }
+        }
+    });
+}
